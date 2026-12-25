@@ -1,22 +1,6 @@
 # 由 scripts/update.py 自动生成，请勿手工编辑。
 # 用途：Google Play 下载 CDN 直连（Clash rule-provider，behavior: domain）
 # 来源：v2fly/domain-list-community · data/google-play、blackmatrix7/ios_rule_script · Google.list、extra-domains.txt
-# 域名数量：17
+# 域名数量：1
 payload:
-  - '+.beacons.gvt2.com'
-  - '+.beacons2.gvt2.com'
-  - '+.beacons3.gvt2.com'
-  - '+.gcp.gvt2.com'
-  - '+.gvt0.com'
-  - '+.gvt1-cn.com'
-  - '+.gvt2-cn.com'
-  - '+.gvt3.com'
-  - '+.gvt5.com'
-  - '+.gvt6.com'
-  - '+.gvt7.com'
-  - '+.gvt9.com'
-  - '+.redirector.gcpcdn.gvt1.com'
-  - '+.redirector.gvt1.com'
-  - '+.redirector.offline-maps.gvt1.com'
-  - '+.redirector.snap.gvt1.com'
   - '+.xn--ngstr-lra8j.com'
