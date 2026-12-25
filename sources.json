@@ -1,0 +1,16 @@
+{
+  "sources": [
+    {
+      "name": "v2fly/domain-list-community · data/google-play",
+      "url": "https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/google-play",
+      "format": "v2fly"
+    },
+    {
+      "name": "blackmatrix7/ios_rule_script · Google.list",
+      "url": "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Google/Google.list",
+      "format": "clash-list"
+    }
+  ],
+  "output": "play-cdn.yaml",
+  "extra_domains": "extra-domains.txt"
+}
