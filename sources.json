@@ -2,13 +2,19 @@
   "sources": [
     {
       "name": "v2fly/domain-list-community · data/google-play",
-      "url": "https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/google-play",
-      "format": "v2fly"
+      "format": "v2fly",
+      "urls": [
+        "https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/google-play",
+        "https://cdn.jsdelivr.net/gh/v2fly/domain-list-community@master/data/google-play"
+      ]
     },
     {
       "name": "blackmatrix7/ios_rule_script · Google.list",
-      "url": "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Google/Google.list",
-      "format": "clash-list"
+      "format": "clash-list",
+      "urls": [
+        "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Google/Google.list",
+        "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Google/Google.list"
+      ]
     }
   ],
   "output": "play-cdn.yaml",

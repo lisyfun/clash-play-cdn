@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """生成 Google Play 下载 CDN 直连规则集（Clash rule-provider）。
 
-从上游规则库拉取域名，按 Play CDN 域名特征过滤后，输出 play-cdn.yaml。
-只使用 Python 标准库，可本地运行，也可在 GitHub Actions 中定时运行。
+从上游规则库拉取域名（Raw 失败时自动切 jsDelivr 镜像），按 Play CDN 域名特征过滤，
+合并 extra-domains.txt 后输出 play-cdn.yaml。仅使用 Python 标准库。
 """
 import json
 import re
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
@@ -18,10 +19,30 @@ CDN_RE = re.compile(r"(?:^|\.)(?:xn--ngstr-lra8j\.com|gvt[0-9]+(?:-cn)?\.com)$",
 DOMAIN_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$")
 
 
-def fetch(url: str) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return r.read().decode("utf-8", "replace")
+def fetch(url: str, attempts: int = 2) -> str:
+    last_err = None
+    for i in range(attempts):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.read().decode("utf-8", "replace")
+        except Exception as e:
+            last_err = e
+            if i + 1 < attempts:
+                time.sleep(2)
+    raise last_err
+
+
+def fetch_source(src: dict) -> str:
+    urls = src.get("urls") or [src["url"]]
+    last_err = None
+    for url in urls:
+        try:
+            return fetch(url)
+        except Exception as e:
+            last_err = e
+            print(f"  [warn] {url}: {e}", file=sys.stderr)
+    raise last_err
 
 
 def parse_v2fly(text: str) -> list[str]:
@@ -58,17 +79,16 @@ PARSERS = {"v2fly": parse_v2fly, "clash-list": parse_clash_list}
 def main() -> int:
     cfg = json.loads((ROOT / "sources.json").read_text(encoding="utf-8"))
     domains: set[str] = set()
-    errors = []
+    failed = []
 
     for src in cfg["sources"]:
         try:
-            text = fetch(src["url"])
-            found = [d for d in PARSERS[src["format"]](text) if CDN_RE.search(d)]
+            found = [d for d in PARSERS[src["format"]](fetch_source(src)) if CDN_RE.search(d)]
             print(f"[ok] {src['name']}: {len(found)} 个域名")
             domains.update(found)
-        except Exception as e:  # 单个来源失败不阻塞其他来源
-            errors.append(src["name"])
-            print(f"[warn] {src['name']}: 拉取失败 {e}", file=sys.stderr)
+        except Exception as e:  # 单个来源失败时保留旧域名，不丢规则
+            failed.append(src["name"])
+            print(f"[warn] {src['name']}: 全部地址拉取失败 {e}", file=sys.stderr)
 
     extra = ROOT / cfg["extra_domains"]
     if extra.exists():
@@ -76,6 +96,16 @@ def main() -> int:
             d = raw.split("#", 1)[0].strip().lower().lstrip("*.").strip(".")
             if d:
                 domains.add(d)
+
+    out = ROOT / cfg["output"]
+    old = out.read_text(encoding="utf-8") if out.exists() else ""
+    old_set = set(re.findall(r"'\+\.([^']+)'", old))
+    if failed:
+        if not domains - old_set:
+            print("所有上游都失败且没有新来源，放弃更新", file=sys.stderr)
+            return 1
+        domains.update(old_set)
+        print(f"[warn] {len(failed)} 个来源失败，已保留旧规则集里的 {len(old_set)} 个域名", file=sys.stderr)
 
     valid = sorted(d for d in domains if DOMAIN_RE.match(d) and CDN_RE.search(d))
     if not valid:
@@ -90,23 +120,16 @@ def main() -> int:
         "payload:",
     ] + [f"  - '+.{d}'" for d in valid]
 
-    out = ROOT / cfg["output"]
     new = "\n".join(lines) + "\n"
-    old = out.read_text(encoding="utf-8") if out.exists() else None
     if old == new:
         print("规则无变化")
         return 0
     out.write_text(new, encoding="utf-8")
     print(f"已更新 {out.name}：{len(valid)} 个域名")
-    if old is not None:
-        old_set = set(re.findall(r"'\+\.([^']+)'", old))
-        new_set = set(valid)
-        for d in sorted(new_set - old_set):
-            print(f"  + {d}")
-        for d in sorted(old_set - new_set):
-            print(f"  - {d}")
-    if errors:
-        print(f"注意：{len(errors)} 个来源失败，已用其余来源生成", file=sys.stderr)
+    for d in sorted(set(valid) - old_set):
+        print(f"  + {d}")
+    for d in sorted(old_set - set(valid)):
+        print(f"  - {d}")
     return 0
 
 
