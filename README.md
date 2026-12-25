@@ -14,11 +14,17 @@ Google Play **下载 CDN 直连**规则集（Clash / mihomo rule-provider），�
 
 ## 订阅地址
 
-通过 jsDelivr（国内可直连）：
+通过 jsDelivr（国内可直连，主地址）：
 
 ```
-https://fastly.jsdelivr.net/gh/lisyfun/clash-play-cdn@main/play-cdn.yaml
+https://testingcf.jsdelivr.net/gh/lisyfun/clash-play-cdn@main/play-cdn.yaml
 ```
+
+其他可用 jsDelivr 镜像（内容一致，个别节点缓存可能滞后）：
+
+- `https://gcore.jsdelivr.net/gh/lisyfun/clash-play-cdn@main/play-cdn.yaml`
+- `https://cdn.jsdelivr.net/gh/lisyfun/clash-play-cdn@main/play-cdn.yaml`
+- `https://fastly.jsdelivr.net/gh/lisyfun/clash-play-cdn@main/play-cdn.yaml`
 
 备用（GitHub Raw，国内通常需要代理才能拉取）：
 
@@ -36,7 +42,7 @@ rule-providers:
     type: http
     behavior: domain
     format: yaml
-    url: "https://fastly.jsdelivr.net/gh/lisyfun/clash-play-cdn@main/play-cdn.yaml"
+    url: "https://testingcf.jsdelivr.net/gh/lisyfun/clash-play-cdn@main/play-cdn.yaml"
     path: ./ruleset/play-cdn.yaml
     interval: 86400
 ```
@@ -51,8 +57,8 @@ rule-providers:
 
 `.github/workflows/update.yml` 每天北京时间 05:17 运行一次 `scripts/update.py`（也可手动触发）：
 
-- 拉取 `v2fly/domain-list-community` 的 `data/google-play`
-- 拉取 `blackmatrix7/ios_rule_script` 的 `Google.list`
+- 拉取 `v2fly/domain-list-community` 的 `data/google-play`（GitHub Raw 失败时自动改走 jsDelivr 镜像）
+- 拉取 `blackmatrix7/ios_rule_script` 的 `Google.list`（同样带 jsDelivr 回退）
 - 按 Play CDN 特征（`xn--ngstr-lra8j.com`、`gvt*.com`）过滤、去重并排序
 - 合并 `extra-domains.txt` 里手动补充的域名
 - 有变化时重新生成 `play-cdn.yaml` 并自动提交
